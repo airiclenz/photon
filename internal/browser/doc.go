@@ -7,7 +7,8 @@
 // browser runs headless with the GPU off and a throwaway profile; it runs without Chromium's
 // sandbox only as root on Linux, where Chromium refuses to start with it. The page's viewport is
 // exactly [Options.Width] by [Options.Height] CSS pixels at [Options.DeviceScale] device pixels
-// each, set before the page loads, and [Start] returns once the page has fired its load event.
+// each, set before the page loads, and [Start] returns once the page has fired its load event and
+// its screencast's first frame has arrived.
 //
 // [Browser.ReadText] reads what the page shows at a moment as a take's snapshot holds it: its
 // text layer, one [take.TextRun] per stretch of a text node on one visual line, and the boxes of
@@ -20,9 +21,10 @@
 // frame each time the page paints. A frame that changes the picture or the text layer is a
 // snapshot: its entry in the take's image layer, encoded by [pixels.Encoder] (none when only the
 // text changed), its text runs and its selector boxes, read as the frame arrives. The take's
-// clock starts at the first frame, and it keeps at most [Options.FPS] snapshots a second: a frame
-// sooner than that after the last snapshot waits for the interval's boundary, a newer one
-// replacing it, so the last picture before the page goes still is always kept.
+// clock starts at the first frame, which [Start] waits for, and it keeps at most [Options.FPS]
+// snapshots a second: a frame sooner than that after the last snapshot waits for the interval's
+// boundary, a newer one replacing it, so the last picture before the page goes still is always
+// kept.
 // [Browser.Current], [Browser.Match], [Browser.Event], [Browser.Settle], [Browser.Freeze] and
 // [Browser.Done] work as a terminal's do, but that a quiet spell counts from Settle's call at the
 // earliest, since a change's frame arrives a moment after the page paints it; [Browser.Close]

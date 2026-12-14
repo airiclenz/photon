@@ -20,6 +20,10 @@ import (
 // own start is capped by chromedp's wait for its DevTools address.
 const loadTimeout = 30 * time.Second
 
+// firstFrameTimeout caps waiting, once the page has loaded, for its first screencast frame, at
+// which the take's clock starts.
+const firstFrameTimeout = 15 * time.Second
+
 // closeTimeout caps waiting for the browser to close gracefully before its process is stopped.
 const closeTimeout = 10 * time.Second
 
@@ -85,10 +89,11 @@ type Browser struct {
 }
 
 // Start runs headless Chromium, sets its viewport to options' size and scale, loads options.URL
-// and starts recording the page's screencast, returning once the page has loaded. The take's
-// clock starts at the first frame the page paints after its load. It fails with an error wrapping
-// [ErrNoBrowser] when it finds no browser to run, with the browser's own error when it does not
-// start, the page does not load within a fixed time or its screencast does not start, and with
+// and starts recording the page's screencast, returning once the page has loaded and its first
+// frame has arrived. The take's clock starts at that frame, so whatever the caller does after
+// Start lands on it. It fails with an error wrapping [ErrNoBrowser] when it finds no browser to
+// run, with the browser's own error when it does not start, the page does not load within a fixed
+// time or its screencast does not start, when no frame arrives within a fixed time, and with
 // [Browser.ReadText]'s error when the loaded page cannot be read or refuses one of
 // options.Selectors, naming it; a failed Start leaves no browser running.
 func Start(ctx context.Context, options Options) (*Browser, error) {
@@ -128,7 +133,29 @@ func Start(ctx context.Context, options Options) (*Browser, error) {
 		b.stop()
 		return nil, err
 	}
+	if err := b.awaitFirstFrame(ctx, firstFrameTimeout); err != nil {
+		b.stop()
+		return nil, err
+	}
 	return b, nil
+}
+
+// awaitFirstFrame waits until the recording has taken in its first frame, failing when timeout
+// passes first, ctx ends or the browser goes. Until then the take has no clock: an event logged
+// would move onto 0 s and a screen a wait matched would not be recorded.
+func (b *Browser) awaitFirstFrame(ctx context.Context, timeout time.Duration) error {
+	deadline := time.NewTimer(timeout)
+	defer deadline.Stop()
+	select {
+	case <-b.rec.begun():
+		return nil
+	case <-deadline.C:
+		return fmt.Errorf("the page painted no screencast frame within %s of its load", timeout)
+	case <-b.done:
+		return errors.New("the browser went before the page painted its first frame")
+	case <-ctx.Done():
+		return fmt.Errorf("wait for the page's first frame: %w", ctx.Err())
+	}
 }
 
 // Current is what the page shows right now as a snapshot stamped on the take's clock: its text

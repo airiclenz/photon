@@ -189,7 +189,9 @@ type recording struct {
 	start time.Time
 	// awaitingFrame holds until the first frame arrives; no snapshot is recorded before it.
 	awaitingFrame bool
-	frozen        bool
+	// started closes when the first frame arrives and the take's clock starts.
+	started chan struct{}
+	frozen  bool
 	// lastAt is the take-clock time of the last snapshot recorded.
 	lastAt time.Duration
 	// pending is the newest frame held for the next interval boundary, nil when none is.
@@ -214,6 +216,7 @@ func newRecording(cols, rows int, scale float64, fps int, start time.Time) *reco
 		interval:      time.Second / time.Duration(fps),
 		start:         start,
 		awaitingFrame: true,
+		started:       make(chan struct{}),
 		lastFrame:     start,
 		processed:     start,
 	}
@@ -331,6 +334,9 @@ func (r *recording) freeze() error {
 	return r.recordPendingLocked()
 }
 
+// begun is closed once the first frame has arrived and the take's clock has started.
+func (r *recording) begun() <-chan struct{} { return r.started }
+
 // arrived notes that a frame arrived at now, ahead of [recording.frame] taking it in.
 func (r *recording) arrived(now time.Time) {
 	r.mu.Lock()
@@ -364,7 +370,8 @@ func (r *recording) result() *take.Take {
 }
 
 // rebaseLocked restarts the take's clock at now, moving every event logged so far back by the
-// shift and onto 0 s at the earliest. The caller holds mu.
+// shift and onto 0 s at the earliest, and closes started. It runs once, on the first frame. The
+// caller holds mu.
 func (r *recording) rebaseLocked(now time.Time) {
 	shift := now.Sub(r.start)
 	for index := range r.take.Events {
@@ -373,6 +380,7 @@ func (r *recording) rebaseLocked(now time.Time) {
 	r.start = now
 	r.take.Started = now.UTC().Round(0)
 	r.awaitingFrame = false
+	close(r.started)
 }
 
 // dueLocked is the wall-clock time of the boundary a pending frame waits for: one frame interval

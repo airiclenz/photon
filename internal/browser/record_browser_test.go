@@ -24,15 +24,14 @@ const changingPage = `<!doctype html><title>changing</title>
 
 // The waits the recording test hands the browser, with room for a loaded host.
 const (
-	firstFrameTimeout = 10 * time.Second
-	textTimeout       = 10 * time.Second
-	stillSpell        = 300 * time.Millisecond
-	stillTimeout      = 5 * time.Second
+	textTimeout  = 10 * time.Second
+	stillSpell   = 300 * time.Millisecond
+	stillTimeout = 5 * time.Second
 )
 
 func TestBrowser_Record_KeepsEachChangeAsASnapshot(t *testing.T) {
 	b := startAt(t, changingPage)
-	waitForFirstFrame(t, b)
+	assertClockStarted(t, b)
 	for _, text := range []string{"two", "three"} {
 		setText(t, b, text)
 		waitForText(t, b, text)
@@ -95,22 +94,15 @@ func TestBrowser_Record_KeepsEachChangeAsASnapshot(t *testing.T) {
 	}
 }
 
-// waitForFirstFrame waits until the take holds its first snapshot, and fails t when it does not
-// within firstFrameTimeout.
-func waitForFirstFrame(t *testing.T, b *Browser) {
+// assertClockStarted fails t unless the take already holds its first snapshot, as [Start]
+// returns only once the page's first frame has arrived.
+func assertClockStarted(t *testing.T, b *Browser) {
 	t.Helper()
-	deadline := time.Now().Add(firstFrameTimeout)
-	for {
-		b.rec.mu.Lock()
-		recorded := len(b.rec.take.Snapshots)
-		b.rec.mu.Unlock()
-		if recorded > 0 {
-			return
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("the page pushed no frame within %s", firstFrameTimeout)
-		}
-		time.Sleep(settlePollInterval)
+	b.rec.mu.Lock()
+	recorded := len(b.rec.take.Snapshots)
+	b.rec.mu.Unlock()
+	if recorded == 0 {
+		t.Fatal("Start returned before the page's first frame was recorded")
 	}
 }
 

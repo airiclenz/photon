@@ -57,6 +57,67 @@ func TestRecording_FirstFrameRebasesTheClock(t *testing.T) {
 	}
 }
 
+func TestRecording_BegunClosesAtTheFirstFrame(t *testing.T) {
+	rec := newRecording(recordCols, recordRows, recordScale, recordFPS, t0)
+	rec.event(t0.Add(50*time.Millisecond), take.Event{Kind: take.EventBeatStart, Beat: 1})
+
+	select {
+	case <-rec.begun():
+		t.Fatal("begun closed before any frame arrived")
+	default:
+	}
+	playFrame(t, rec, t0.Add(200*time.Millisecond), picture(color.White), layer("hello"))
+	playFrame(t, rec, t0.Add(400*time.Millisecond), picture(color.Black), layer("bye"))
+
+	select {
+	case <-rec.begun():
+	default:
+		t.Fatal("begun still open after the first frame")
+	}
+}
+
+func TestAwaitFirstFrame_ReportsFrameTimeoutGoneAndCancel(t *testing.T) {
+	const short, long = 20 * time.Millisecond, 5 * time.Second
+	cases := []struct {
+		name      string
+		timeout   time.Duration
+		framed    bool
+		gone      bool
+		cancelled bool
+		wantErr   bool
+	}{
+		{name: "first frame arrived", timeout: long, framed: true},
+		{name: "no frame within the timeout", timeout: short, wantErr: true},
+		{name: "browser gone", timeout: long, gone: true, wantErr: true},
+		{name: "cancelled", timeout: long, cancelled: true, wantErr: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			b := &Browser{
+				rec:  newRecording(recordCols, recordRows, recordScale, recordFPS, t0),
+				done: make(chan struct{}),
+			}
+			if tc.framed {
+				playFrame(t, b.rec, t0.Add(interval), picture(color.White), layer("hello"))
+			}
+			if tc.gone {
+				close(b.done)
+			}
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			if tc.cancelled {
+				cancel()
+			}
+
+			err := b.awaitFirstFrame(ctx, tc.timeout)
+
+			if (err != nil) != tc.wantErr {
+				t.Errorf("awaitFirstFrame error = %v, want error %t", err, tc.wantErr)
+			}
+		})
+	}
+}
+
 func TestRecording_KeepsAFrameOnlyWhenItChangesTheScreen(t *testing.T) {
 	cases := []struct {
 		name      string
