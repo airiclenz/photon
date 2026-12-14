@@ -1,9 +1,11 @@
 ---
 title: A browser take's frames on macOS come out smaller than the viewport
-status: active
+status: done
 type: bug
 priority: 1
 created: 2026-12-14T19:04:42Z
+closed: 2026-12-14T21:51:26Z
+reason: "Fixed by e2de680: on macOS the take is filmed in a window.open popup whose content Browser.setContentsSize sizes to the viewport. CI run 49399347687 (c033dd2) is green on every job, including headless Chromium (macos-latest) with TestBrowser_Record_KeepsEachChangeAsASnapshot and the new viewport-size test. Short viewports on Linux split out to linux-short-viewport-frame."
 ---
 
 On macOS, a browser take's frames come out smaller than the viewport. TestBrowser_Record_KeepsEachChangeAsASnapshot in internal/browser films a 640x480 CSS-pixel viewport at device scale 2 and wants 1280x960 device-pixel frames. On the macos-latest CI leg it got:
