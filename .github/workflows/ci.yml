@@ -59,6 +59,12 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
+      # Ubuntu 23.10+ lets AppArmor refuse unprivileged user namespaces, which leaves Chromium
+      # no sandbox and it exits; lift the restriction so the tests run it sandboxed, as photon
+      # does for a user who is not root.
+      - name: allow Chromium's sandbox
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: go vet (browser tag)
         run: go vet -tags browser ./internal/tune ./internal/browser ./internal/rig ./cmd/photon
       - name: go test (browser tag)
