@@ -14,6 +14,9 @@ const (
 	presentName = "photon-test-browser-present"
 	otherName   = "photon-test-browser-other"
 	absentName  = "photon-test-browser-absent"
+	// plainName has no extension: Windows takes any existing file with one as executable, so a
+	// file not found under any PATHEXT extension is the one that is not executable on every host.
+	plainName = "photon-test-browser-plain"
 )
 
 func TestFindBrowser_NamedOrListed_FindsTheBrowser(t *testing.T) {
@@ -59,7 +62,7 @@ func TestFindBrowser_NoneFound_FailsWithErrNoBrowser(t *testing.T) {
 		{"every name absent", "", []string{absentName, filepath.Join(dir, absentName)}},
 		{"exec path absent, listed name present", filepath.Join(dir, absentName),
 			[]string{presentName}},
-		{"exec path not executable", filepath.Join(dir, "plain.txt"), []string{presentName}},
+		{"exec path not executable", filepath.Join(dir, plainName), []string{presentName}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -73,7 +76,7 @@ func TestFindBrowser_NoneFound_FailsWithErrNoBrowser(t *testing.T) {
 }
 
 // pathDir makes a temp directory holding an executable fake for each of names, plus a plain,
-// non-executable file plain.txt, and makes it the test's whole PATH.
+// non-executable file named plainName, and makes it the test's whole PATH.
 func pathDir(t *testing.T, names ...string) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -83,7 +86,7 @@ func pathDir(t *testing.T, names ...string) string {
 			t.Fatalf("write %s: %v", path, err)
 		}
 	}
-	plain := filepath.Join(dir, "plain.txt")
+	plain := filepath.Join(dir, plainName)
 	if err := os.WriteFile(plain, []byte("not a browser\n"), 0o644); err != nil {
 		t.Fatalf("write %s: %v", plain, err)
 	}
