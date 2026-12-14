@@ -16,3 +16,7 @@ A url-launch take recorded on macOS is cropped, so photon render refuses it or t
 
 - The macos-latest headless Chromium CI leg passes, including TestBrowser_Record_KeepsEachChangeAsASnapshot
 - A url take recorded on macOS has frames of viewport x device_scale device pixels
+
+## Log
+
+- 2026-12-14 Airic Lenz: CI run 49374228412 (0f7a6d5, job 151955029562): the frame is now 899x674 device pixels against 1280x960, so width and height are both about 0.70 of the viewport and the aspect is kept: the screencast seems scaled down to fit, not cropped. The same test also recorded the texts as one, two, three, two, three, so frames repeat on macOS. internal/rig and internal/tune pass on macos-latest.
