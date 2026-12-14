@@ -10,3 +10,4 @@
 *.ttf binary
 *.otf binary
 .capcom/issues/**/*.md merge=capcom-log
+.capcom/issues-closed/**/*.md merge=capcom-log
