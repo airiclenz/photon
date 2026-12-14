@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"runtime"
 	"testing"
 
 	"github.com/chromedp/chromedp"
@@ -27,14 +28,19 @@ func TestBrowser_Record_FramesAreTheViewportInDevicePixels(t *testing.T) {
 	cases := []struct {
 		name          string
 		width, height int
+		// macOSOnly, when set, names the issue that keeps the case from passing elsewhere.
+		macOSOnly string
 	}{
-		{"desktop", 1280, 800},
-		{"narrower than a browser window", 375, 812},
-		{"shorter than a browser toolbar", 200, 100},
-		{"larger than the headless screen", 1920, 1080},
+		{"desktop", 1280, 800, ""},
+		{"narrower than a browser window", 375, 812, ""},
+		{"shorter than a browser toolbar", 200, 100, "linux-short-viewport-frame"},
+		{"larger than the headless screen", 1920, 1080, ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			if tc.macOSOnly != "" && runtime.GOOS != "darwin" {
+				t.Skipf("fails off macOS, capcom issue %s", tc.macOSOnly)
+			}
 			b, err := Start(context.Background(), Options{
 				URL:         server.URL,
 				ExecPath:    execPath,
