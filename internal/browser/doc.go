@@ -57,4 +57,5 @@
 //     one frame interval apart at most.
 //   - textlayer.go: [Browser.ReadText], which runs textlayer.js on the page and converts its
 //     graphemes and rects to the text layer's runs and the selectors' boxes.
+//   - window.go: the popup window a take is filmed in on macOS, sized to the viewport.
 package browser

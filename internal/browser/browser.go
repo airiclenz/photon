@@ -57,10 +57,13 @@ type Options struct {
 	Env         []string
 }
 
-// Browser is a running headless Chromium with one tab at the page [Start] loaded, recording a
-// take from the tab's screencast. It runs until [Browser.Close], or until the context [Start] was
+// Browser is a running headless Chromium filming the page [Start] loaded, recording a take from
+// that tab's screencast. It runs until [Browser.Close], or until the context [Start] was
 // given ends.
 type Browser struct {
+	// root is the browser's first tab, whose closing closes the browser. tab is the one filmed:
+	// root itself, or on macOS a popup window root opened.
+	root            context.Context
 	tab             context.Context
 	cancelTab       context.CancelFunc
 	cancelAllocator context.CancelFunc
@@ -111,7 +114,7 @@ func Start(ctx context.Context, options Options) (*Browser, error) {
 	)
 	tab, cancelTab := chromedp.NewContext(allocator)
 	b := &Browser{
-		tab: tab, cancelTab: cancelTab, cancelAllocator: cancelAllocator,
+		root: tab, tab: tab, cancelTab: cancelTab, cancelAllocator: cancelAllocator,
 		selectors: options.Selectors,
 	}
 	// The first action starts the browser process, which lives as long as the context it runs
@@ -119,6 +122,14 @@ func Start(ctx context.Context, options Options) (*Browser, error) {
 	if err := chromedp.Do(tab); err != nil {
 		b.stop()
 		return nil, fmt.Errorf("start %s: %w", execPath, err)
+	}
+	if runtime.GOOS == "darwin" {
+		window, err := openSizedWindow(tab, options.Width, options.Height)
+		if err != nil {
+			b.stop()
+			return nil, err
+		}
+		b.tab = window
 	}
 	if err := b.load(options); err != nil {
 		b.stop()
@@ -236,7 +247,7 @@ func (b *Browser) Close() (*take.Take, error) {
 		}
 		b.Freeze()
 
-		ctx, cancel := context.WithTimeout(b.tab, closeTimeout)
+		ctx, cancel := context.WithTimeout(b.root, closeTimeout)
 		defer cancel()
 		err := chromedp.Cancel(ctx)
 		b.stop()

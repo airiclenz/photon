@@ -1,6 +1,6 @@
 ---
 title: A browser take's frames on macOS come out smaller than the viewport
-status: open
+status: active
 type: bug
 priority: 1
 created: 2026-12-14T19:04:42Z
@@ -34,3 +34,4 @@ A url-launch take recorded on macOS is smaller than its viewport, so photon rend
 ## Log
 
 - 2026-12-14 Airic Lenz: CI run 49374228412 (0f7a6d5, job 151955029562): the frame is now 899x674 device pixels against 1280x960, so width and height are both about 0.70 of the viewport and the aspect is kept: the screencast seems scaled down to fit, not cropped. The same test also recorded the texts as one, two, three, two, three, so frames repeat on macOS. internal/rig and internal/tune pass on macos-latest.
+- 2026-12-14 Airic Lenz: Cause: macOS headless Chrome counts its toolbar inside the window and keeps windows at least 500px wide; the screencast films that content area, not the emulated viewport (640x480 window -> 640x337 content -> 1280x674 frames). Fix: on darwin, Start films a window.open popup whose content Browser.setContentsSize sizes to the viewport. Locally (Chrome 158): the recording test and a new viewport-size test (1280x800, 375x812, 200x100, 1920x1080) pass; widths under ~146 CSS px and some fractional scales (333x333 at 1.25) still fail Start after 30s. CI not yet run.
