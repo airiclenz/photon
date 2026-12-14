@@ -116,7 +116,7 @@ func TestRenderScoopManifest(t *testing.T) {
 	if manifest.Homepage != "https://github.com/airiclenz/photon" {
 		t.Errorf("homepage = %q; want the release repository's GitHub page", manifest.Homepage)
 	}
-	if manifest.Description != "Record, check and render a terminal app's demo clip from its storyboard" || manifest.License != "MIT" {
+	if manifest.Description != "Check and render terminal demo clips from storyboards; recording is available on Linux and macOS only." || manifest.License != "MIT" {
 		t.Errorf("description %q / license %q; want photon's description and MIT", manifest.Description, manifest.License)
 	}
 	if manifest.Depends != "ffmpeg" {
